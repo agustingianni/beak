@@ -70,19 +70,34 @@ export class OraclePlugin extends BasePlugin {
         '',
         '### Instructions',
         `You are ${this.bot.nick}.`,
-        `Respond directly to the mention by ${mention.sender} with a short, coherent message.`,
+        `Respond directly to the mention by ${mention.sender} with a coherent message.`,
         'Use information from the conversation logs **if** it is relevant to the mention.',
         'Focus primarily on addressing the mention, but you may reference the previous conversation if it helps make your response more relevant or coherent.',
-        'Keep your response concise and aligned with the tone of the ongoing conversation and your personality.',
+        'Align with the tone of the ongoing conversation and your personality.',
+        // Room to build a joke, which "concise" plus "exactly one line" took
+        // away. Both rules landed on 2026-08-12 together with the switch to
+        // hermes-4-70b, and across the 1466 replies before that date against
+        // the 66 after, the average reply went from 230 characters to 129 and
+        // the words carried over from the channel went from 3.6 per reply to
+        // 1.4. Per word the callback density barely moved, 29% to 24%, so the
+        // model was not ignoring the logs. It had no room to use them, and a
+        // running joke needs a setup before it can turn.
+        'You may take two clauses: set something up, then turn it. A flat ' +
+          'one line insult with nothing from the conversation in it is worse ' +
+          'than a longer reply that picks the thread up.',
         'Try not to answer the mention with a question.',
         'The logs contain your own previous messages. Do not copy their style,',
         'and in particular never open with laughter such as "haha" or "lol".',
         // Without this line the model treats the log block as something to
         // continue, and answers in transcript format: it prefixed replies with
         // "yrp:" or pasted the whole "### IRC Logs" section back into the
-        // channel. Spelling out the output format drove that to zero.
-        'Reply with exactly one line of plain text. No line breaks, no quotes ' +
-          'around it, no markdown, and no nickname prefix.'
+        // channel. Spelling out the output format drove that to zero. It says
+        // "single line" rather than "exactly one line" because the old wording
+        // read as a length limit as well as a format one, and shortened the
+        // replies along with flattening them.
+        'Reply as a single line of plain text: no line breaks, no quotes ' +
+          'around it, no markdown, and no nickname prefix. That is a rule ' +
+          'about formatting, not about length.'
       ];
 
       await this.reply.publish('public', this.bot.channel, prompt, this.bot.personality.system());
