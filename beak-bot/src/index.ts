@@ -10,6 +10,7 @@ import { Database } from './database/index.js';
 import { error, info } from './logging/index.js';
 import { ModelFactory } from './models/factory.js';
 import { LLMAgent, Personality } from './models/index.js';
+import { ModelPlugin } from './plugins/model.js';
 import { OraclePlugin } from './plugins/oracle.js';
 import { PersonalityPlugin } from './plugins/personality.js';
 import { ShitpostPlugin } from './plugins/shitpost.js';
@@ -62,6 +63,7 @@ async function main() {
   const reply = new Reply(agent, bot);
 
   bot.addPlugin(new PersonalityPlugin(bot));
+  bot.addPlugin(new ModelPlugin(bot));
   bot.addPlugin(new OraclePlugin(bot, transcript, reply));
   bot.addPlugin(new ShitpostPlugin(bot, transcript, reply));
   bot.addPlugin(new ReadPlugin(bot, reply));

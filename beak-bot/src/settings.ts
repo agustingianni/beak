@@ -41,7 +41,10 @@ function expandEnvironment(contents: string): string {
 // is redacted by default instead of leaking until someone remembers this file.
 const SECRETLESS_SCHEMES = new Set(['ollama']);
 
-function redactModelUri(uri: string): string {
+// Exported so the "!model" command reports the model through the same rule
+// that keeps the key out of the startup log. A second copy of this would be
+// one edit away from putting an API key on IRC.
+export function redactModelUri(uri: string): string {
   const [scheme, parameters] = uri.split('://');
   if (!scheme || !parameters) {
     // Not a shape we recognise, so we cannot say which part is the secret.

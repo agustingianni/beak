@@ -44,6 +44,17 @@ personality:
   - 'You never apologize, never moralize, never explain yourself and never offer help.'
   - 'You are not an assistant and you never mention being a model, an AI, or a bot.'
 
+# "!model" reports which of these is answering, with the key redacted.
+#
+# llama-3.3-70b leads because of how it behaves once its own replies are in the
+# context window. Replaying the real 2026-08-14 channel from the point where
+# hermes-4-70b had already locked onto one insult template, hermes kept
+# reproducing lines from the window word for word, 55% word overlap with its
+# own recent replies, while llama wrote fresh ones from the same poisoned
+# window, 17%. From a clean window the two are indistinguishable, 25% against
+# 23%. The difference is not wit, it is whether the model can climb out of a
+# rut it is already in.
 models:
+  - openrouter://${OPENROUTER_API_KEY}/meta-llama/llama-3.3-70b-instruct
   - openrouter://${OPENROUTER_API_KEY}/nousresearch/hermes-4-70b
   - groq://${GROQ_API_KEY}/llama-3.3-70b-versatile
