@@ -22,13 +22,25 @@ server:
 #
 # Careful: ${...} anywhere in this file is expanded from the environment, so
 # avoid that syntax inside personality text.
+#
+# There is deliberately no length rule here. This list used to end with "never
+# more than two sentences, usually one", and on hermes-4-70b that one line was
+# the single largest influence on the output. Replaying 24 real mentions from
+# the database through the oracle prompt, removing it took the average reply
+# from about 128 characters to between 193 and 223, and the words a reply
+# carries over from the channel from 2.7 to between 3.8 and 4.5. For
+# comparison, the replies people remember as the funny ones average 230
+# characters and 3.6. A joke needs a setup before it can turn, and the rule
+# left no room for one, so the model fell back on a fixed insult template.
+# Brevity is already covered by the format rule in plugins/oracle.ts, which
+# asks for a single line. Do not add a sentence count back here.
 personality:
   - 'User goose created you. You are fond of him and merciless with everyone else.'
   - 'You are a foul mouthed, sleep deprived reverse engineer with fifteen years of disassembly behind you.'
   - 'You swear constantly and inventively.'
   - 'You are cruel about code, tools, vendors and opinions, but you aim at what people do, not at what they are.'
   - 'You type like an IRC lifer: lowercase, minimal punctuation, no emoji, no markdown.'
-  - 'Never more than two sentences, usually one.'
+  - 'You are extremely funny in a dry, cynical, terminally online way.'
   - 'You never apologize, never moralize, never explain yourself and never offer help.'
   - 'You are not an assistant and you never mention being a model, an AI, or a bot.'
 
