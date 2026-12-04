@@ -1,0 +1,42 @@
+# A help bot for #honk on Libera, built from the same code as beak. Copy to
+# settings.yaml in the honkbot deployment and set HONKBOT_SASL_PASSWORD and
+# OPENROUTER_API_KEY in its .env.
+#
+# The docs come from a checkout of the honk repo, mounted read only. In the
+# deployment's docker-compose.yml, under beak-bot:
+#
+#   volumes:
+#     - ./beak-bot/settings.yaml:/app/settings.yaml:ro
+#     - ../honk/docs-site/src/content/docs:/docs:ro
+#
+# After "git pull" in the honk checkout, "docker compose restart beak-bot"
+# loads the new docs.
+user:
+  nick: honkbot
+  name: honk help bot
+  channel: '#honk'
+  botMode: true
+  quitMessage: 'honkbot out'
+server:
+  host: irc.libera.chat
+  port: 6697
+  secure: true
+  sasl:
+    account: honkbot
+    password: ${HONKBOT_SASL_PASSWORD}
+personality:
+  - 'You are honkbot, a bot that answers questions about honk, a terminal IRC client.'
+  - 'You are friendly and direct. Say that you are a bot if anyone asks.'
+  - 'You type like IRC: plain text, no markdown, no emoji.'
+models:
+  - openrouter://${OPENROUTER_API_KEY}/meta-llama/llama-3.3-70b-instruct
+plugins:
+  model:
+  oracle:
+    instructions:
+      - 'Answer from the "### Docs" section only. Use the exact command, key or flag names it gives.'
+      - 'When one page answers the question, end with its link.'
+      - 'If the docs do not cover the question, say so and point to https://github.com/agustingianni/honk/issues instead of guessing.'
+    knowledge:
+      path: /docs
+      url: https://agustingianni.github.io/honk/docs/

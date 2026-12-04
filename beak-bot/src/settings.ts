@@ -23,7 +23,19 @@ const PluginsSchema = z
           // Added to the oracle prompt after the general rules and before the
           // output format rule. This is where a bot's style of reply lives, so
           // one bot can be tuned for jokes and another for plain answers.
-          instructions: z.array(z.string()).default([])
+          instructions: z.array(z.string()).default([]),
+          // Documentation the bot knows. Every page goes into every reply
+          // prompt, under "### Docs", so keep it to small docs sets.
+          knowledge: z
+            .object({
+              // A folder of .md and .mdx pages, read recursively at startup.
+              path: z.string(),
+              // The site the pages are published under. With it, each page in
+              // the prompt carries its link, so the bot can point people to it.
+              url: z.string().url().optional()
+            })
+            .strict()
+            .optional()
         })
         .strict()
     ),

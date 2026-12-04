@@ -15,7 +15,9 @@ export class OraclePlugin extends BasePlugin {
     private transcript: Transcript,
     private reply: Reply,
     // plugins.oracle.instructions in settings.yaml.
-    private instructions: string[]
+    private instructions: string[],
+    // The text of plugins.oracle.knowledge, if any.
+    private docs?: string
   ) {
     super(bot);
   }
@@ -57,6 +59,9 @@ export class OraclePlugin extends BasePlugin {
           : context;
 
       const prompt = [
+        // First, so the long part that never changes is a shared prefix for
+        // providers that cache prompts.
+        ...(this.docs ? ['### Docs', this.docs, ''] : []),
         '### IRC Logs',
         // Our own logged replies stay in the context, because dropping them
         // makes the thread unreadable: half the turns here are reactions to

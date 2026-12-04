@@ -99,5 +99,12 @@ plugins:
       - 'Try not to answer the mention with a question.'
       - 'The logs contain your own previous messages. Do not copy their style,'
       - 'and in particular never open with laughter such as "haha" or "lol".'
+    # Documentation the bot knows: every page goes into every reply prompt,
+    # under "### Docs". Meant for small docs sets; the log warns above about
+    # 60k tokens. In Docker, mount the folder into the container. See
+    # settings.honkbot.example.yaml.
+    # knowledge:
+    #   path: /docs
+    #   url: https://example.com/docs/
   shitpost: {}
   read: {}
