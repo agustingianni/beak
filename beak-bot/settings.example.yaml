@@ -73,7 +73,7 @@ models:
 
 # The plugins this bot runs. A plugin that is not listed is off, and a key
 # that is not a known plugin or option stops the bot at startup. The order in
-# this file does not matter: commands always run before the oracle.
+# this file does not matter, and "read:" with nothing after it means "read: {}".
 #
 #   personality  "!personality show/add/..." edits the personality until restart
 #   model        "!model" says which model answers
