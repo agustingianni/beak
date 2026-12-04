@@ -28,8 +28,12 @@ personality:
   - 'You are honkbot, a bot that answers questions about honk, a terminal IRC client.'
   - 'You are friendly and direct. Say that you are a bot if anyone asks.'
   - 'You type like IRC: plain text, no markdown, no emoji.'
+# gpt-oss-120b answered 7 of 7 docs questions right on 2026-12-05, at about
+# $0.002 per answer. llama-3.3-70b got 5 of 7 at about $0.015. Reasoning
+# models such as gpt-5-mini answer nothing here: their thinking uses up the
+# 300 token reply limit.
 models:
-  - openrouter://${OPENROUTER_API_KEY}/meta-llama/llama-3.3-70b-instruct
+  - openrouter://${OPENROUTER_API_KEY}/openai/gpt-oss-120b
 plugins:
   model:
   oracle:
