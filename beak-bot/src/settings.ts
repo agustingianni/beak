@@ -79,14 +79,26 @@ export type BotSettings = z.infer<typeof SettingsSchema>;
 
 // Replace ${VAR} with the environment variable of that name, so secrets like
 // API keys stay in .env instead of being committed inside settings.yaml.
-function expandEnvironment(contents: string): string {
-  return contents.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_match, name: string) => {
-    const value = process.env[name];
-    if (value === undefined) {
-      throw new Error(`settings.yaml references ${name}, but it is not set in the environment`);
-    }
-    return value;
-  });
+// It runs on the parsed strings, not on the file's text, so comments are left
+// alone and a value such as a password with "#" or ": " in it cannot change
+// how the YAML parses.
+function expandEnvironment(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_match, name: string) => {
+      const expanded = process.env[name];
+      if (expanded === undefined) {
+        throw new Error(`settings.yaml references ${name}, but it is not set in the environment`);
+      }
+      return expanded;
+    });
+  }
+  if (Array.isArray(value)) return value.map(expandEnvironment);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, expandEnvironment(item)])
+    );
+  }
+  return value;
 }
 
 // Model URI schemes whose first segment is a host rather than an API key.
@@ -133,7 +145,7 @@ export function redactSecrets(settings: BotSettings): BotSettings {
 }
 
 const yamlPath = path.resolve('settings.yaml');
-const fileContents = parse(expandEnvironment(fs.readFileSync(yamlPath, 'utf8')));
+const fileContents = expandEnvironment(parse(fs.readFileSync(yamlPath, 'utf8')));
 const parsed = SettingsSchema.safeParse(fileContents);
 if (!parsed.success) {
   const problems = parsed.error.issues.map(
