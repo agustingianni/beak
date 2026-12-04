@@ -3,24 +3,69 @@ import path from 'path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-const SettingsSchema = z.object({
-  user: z.object({
-    nick: z.string(),
-    name: z.string(),
-    channel: z.string()
-  }),
-  server: z.object({
-    host: z.string(),
-    port: z.number().positive(),
-    secure: z.boolean(),
-    password: z.string().optional()
-  }),
-  // One line per trait. The nickname and channel lines are added automatically
-  // from the user block above, so they do not belong here. Omit the key
-  // entirely and index.ts falls back to a built in default.
-  personality: z.array(z.string()).optional(),
-  models: z.array(z.string())
-});
+// A plugin with no options is switched on with an empty map, "read: {}".
+// strict() everywhere below so a misspelt key fails at startup instead of
+// being dropped, which for a plugin would mean silently switching it off.
+const NoOptions = z.object({}).strict();
+
+const PluginsSchema = z
+  .object({
+    personality: NoOptions.optional(),
+    model: NoOptions.optional(),
+    oracle: z
+      .object({
+        // Added to the oracle prompt after the general rules and before the
+        // output format rule. This is where a bot's style of reply lives, so
+        // one bot can be tuned for jokes and another for plain answers.
+        instructions: z.array(z.string()).default([])
+      })
+      .strict()
+      .optional(),
+    shitpost: NoOptions.optional(),
+    read: NoOptions.optional()
+  })
+  .strict();
+
+const SettingsSchema = z
+  .object({
+    user: z
+      .object({
+        nick: z.string(),
+        name: z.string(),
+        channel: z.string(),
+        // Sets user mode +B after registration, which marks the nick as a bot
+        // in WHOIS on networks that support it, such as Libera.
+        botMode: z.boolean().default(false)
+      })
+      .strict(),
+    server: z
+      .object({
+        host: z.string(),
+        port: z.number().positive(),
+        secure: z.boolean(),
+        // Server password, sent with PASS. Ignored when sasl is set, because
+        // the IRC library sends PASS only without SASL.
+        password: z.string().optional(),
+        // SASL PLAIN login to a services account, as Libera wants for bots.
+        sasl: z
+          .object({
+            account: z.string(),
+            password: z.string()
+          })
+          .strict()
+          .optional()
+      })
+      .strict(),
+    // One line per trait. The nickname and channel lines are added automatically
+    // from the user block above, so they do not belong here. Omit the key
+    // entirely and index.ts falls back to a built in default.
+    personality: z.array(z.string()).optional(),
+    models: z.array(z.string()),
+    // Required: a settings.yaml written before this key existed must fail
+    // loudly, not start a bot with every plugin switched off.
+    plugins: PluginsSchema
+  })
+  .strict();
 
 export type BotSettings = z.infer<typeof SettingsSchema>;
 
@@ -70,7 +115,10 @@ export function redactSecrets(settings: BotSettings): BotSettings {
     ...settings,
     server: {
       ...settings.server,
-      ...(settings.server.password === undefined ? {} : { password: '***' })
+      ...(settings.server.password === undefined ? {} : { password: '***' }),
+      ...(settings.server.sasl === undefined
+        ? {}
+        : { sasl: { ...settings.server.sasl, password: '***' } })
     },
     models: settings.models.map(redactModelUri)
   };
@@ -78,4 +126,14 @@ export function redactSecrets(settings: BotSettings): BotSettings {
 
 const yamlPath = path.resolve('settings.yaml');
 const fileContents = parse(expandEnvironment(fs.readFileSync(yamlPath, 'utf8')));
-export const Settings = SettingsSchema.parse(fileContents);
+const parsed = SettingsSchema.safeParse(fileContents);
+if (!parsed.success) {
+  const problems = parsed.error.issues.map(
+    (issue) => `  ${issue.path.join('.') || '(top level)'}: ${issue.message}`
+  );
+  throw new Error(
+    `settings.yaml is not valid:\n${problems.join('\n')}\n` +
+      'See settings.example.yaml for every key, including the plugins block.'
+  );
+}
+export const Settings = parsed.data;

@@ -9,10 +9,20 @@ user:
   nick: beak
   name: Metal Beak
   channel: '#test'
+  # botMode: true sets user mode +B after connecting, so WHOIS shows the
+  # nick is a bot. Libera asks bots to set it.
 server:
   host: 0x4f.network
   port: 6697
   secure: true
+  # SASL PLAIN login to a services account, for networks such as Libera:
+  #
+  # sasl:
+  #   account: beak
+  #   password: <a reference to a .env variable, written like the API keys below>
+  #
+  # It is not written out here because a reference is expanded even inside a
+  # comment, and would stop the bot when that variable is not set.
 # One line per trait. The nickname and channel lines are added automatically
 # from the user block above, so do not repeat them here. Omit this key and the
 # bot falls back to a bland built in default.
@@ -58,3 +68,39 @@ models:
   - openrouter://${OPENROUTER_API_KEY}/meta-llama/llama-3.3-70b-instruct
   - openrouter://${OPENROUTER_API_KEY}/nousresearch/hermes-4-70b
   - groq://${GROQ_API_KEY}/llama-3.3-70b-versatile
+
+# The plugins this bot runs. A plugin that is not listed is off, and a key
+# that is not a known plugin or option stops the bot at startup. The order in
+# this file does not matter: commands always run before the oracle.
+#
+#   personality  "!personality show/add/..." edits the personality until restart
+#   model        "!model" says which model answers
+#   oracle       answers when someone says the nick
+#   shitpost     speaks up now and then without being asked
+#   read         "!read <url>" reads a page and talks about it
+plugins:
+  personality: {}
+  model: {}
+  oracle:
+    # Added to the reply prompt after the general rules and before the rule
+    # about output format. This is where the style of a reply is set.
+    #
+    # The first line is room to build a joke, which "concise" plus "exactly
+    # one line" took away. Both rules landed on 2026-08-12 together with the
+    # switch to hermes-4-70b, and across the 1466 replies before that date
+    # against the 66 after, the average reply went from 230 characters to 129
+    # and the words carried over from the channel went from 3.6 per reply to
+    # 1.4. Per word the callback density barely moved, 29% to 24%, so the
+    # model was not ignoring the logs. It had no room to use them, and a
+    # running joke needs a setup before it can turn.
+    #
+    # The last two lines are one sentence split in two, which is how the
+    # prompt has always had it. Keep them as two items so the prompt stays
+    # the same.
+    instructions:
+      - 'You may take two clauses: set something up, then turn it. A flat one line insult with nothing from the conversation in it is worse than a longer reply that picks the thread up.'
+      - 'Try not to answer the mention with a question.'
+      - 'The logs contain your own previous messages. Do not copy their style,'
+      - 'and in particular never open with laughter such as "haha" or "lol".'
+  shitpost: {}
+  read: {}

@@ -13,7 +13,10 @@ export class OraclePlugin extends BasePlugin {
   constructor(
     bot: BaseBot,
     private transcript: Transcript,
-    private reply: Reply
+    private reply: Reply,
+    // From settings.yaml. They go after the general rules below and before
+    // the output format rule, so each bot sets its own style of reply.
+    private instructions: string[]
   ) {
     super(bot);
   }
@@ -74,20 +77,7 @@ export class OraclePlugin extends BasePlugin {
         'Use information from the conversation logs **if** it is relevant to the mention.',
         'Focus primarily on addressing the mention, but you may reference the previous conversation if it helps make your response more relevant or coherent.',
         'Align with the tone of the ongoing conversation and your personality.',
-        // Room to build a joke, which "concise" plus "exactly one line" took
-        // away. Both rules landed on 2026-08-12 together with the switch to
-        // hermes-4-70b, and across the 1466 replies before that date against
-        // the 66 after, the average reply went from 230 characters to 129 and
-        // the words carried over from the channel went from 3.6 per reply to
-        // 1.4. Per word the callback density barely moved, 29% to 24%, so the
-        // model was not ignoring the logs. It had no room to use them, and a
-        // running joke needs a setup before it can turn.
-        'You may take two clauses: set something up, then turn it. A flat ' +
-          'one line insult with nothing from the conversation in it is worse ' +
-          'than a longer reply that picks the thread up.',
-        'Try not to answer the mention with a question.',
-        'The logs contain your own previous messages. Do not copy their style,',
-        'and in particular never open with laughter such as "haha" or "lol".',
+        ...this.instructions,
         // Without this line the model treats the log block as something to
         // continue, and answers in transcript format: it prefixed replies with
         // "yrp:" or pasted the whole "### IRC Logs" section back into the
