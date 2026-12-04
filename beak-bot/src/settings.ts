@@ -35,7 +35,9 @@ const SettingsSchema = z
         channel: z.string(),
         // Sets user mode +B after registration, which marks the nick as a bot
         // in WHOIS on networks that support it, such as Libera.
-        botMode: z.boolean().default(false)
+        botMode: z.boolean().default(false),
+        // Sent with QUIT when the bot shuts down.
+        quitMessage: z.string().default('Goodbye')
       })
       .strict(),
     server: z

@@ -32,6 +32,7 @@ export interface IRCClientSettings {
     name: string;
     channel: string;
     botMode: boolean;
+    quitMessage: string;
   };
 }
 
@@ -405,10 +406,14 @@ export class IRCClient extends BaseClient {
     await findOrCreateUser('NickServ');
 
     this.client.addListener('registered', this.handleRegistered.bind(this));
-    // The library goes on without a login when SASL fails, so say it loudly:
-    // on Libera the bot would then run as an unidentified nick.
+    // The library goes on without a login when SASL fails, and on Libera the
+    // bot would then join and talk as an unidentified nick. A wrong password
+    // is a settings problem that a retry will not fix, so stop. This fires
+    // before registration, so the bot never reaches the channel.
     this.client.addListener('sasl_error', (reason: string, ...args: string[]) =>
-      error(`SASL login as ${this.settings.server.sasl?.account} failed: ${reason} ${args.join(' ')}`)
+      this.emit('fatal', {
+        reason: `SASL login as ${this.settings.server.sasl?.account} failed: ${reason} ${args.join(' ')}`
+      })
     );
     this.client.addListener('notice', this.handleNotice.bind(this));
     this.client.addListener('nick', this.handleNickChange.bind(this));
@@ -470,10 +475,7 @@ export class IRCClient extends BaseClient {
 
     this.client.removeAllListeners();
     await new Promise<void>((resolve) =>
-      this.client.disconnect(
-        "Alright, lads, I've got to head off before I start thinking this is a social visit. Take care!",
-        resolve
-      )
+      this.client.disconnect(this.settings.user.quitMessage, resolve)
     );
   }
 }

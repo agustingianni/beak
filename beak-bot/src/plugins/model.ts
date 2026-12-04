@@ -54,9 +54,11 @@ export class ModelPlugin extends BasePlugin {
           );
         }
 
+        // Only point at "!personality" when that plugin is running, or the
+        // hint names a command nobody will answer.
         lines.push(
-          `Personality: ${this.bot.personality.template.length} lines. ` +
-            `Use "!personality show" to read it.`
+          `Personality: ${this.bot.personality.template.length} lines.` +
+            (Settings.plugins.personality ? ` Use "!personality show" to read it.` : '')
         );
 
         await this.bot.send('private', message.sender, lines.join('\n'));

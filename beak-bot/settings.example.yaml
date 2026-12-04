@@ -2,13 +2,15 @@
 # deployment: the server runs #cruisy-bathroom while a local checkout usually
 # runs somewhere harmless.
 #
-# ${VAR} is expanded from the environment when settings.ts loads this file, so
-# API keys live in .env and never in here. Only models[0] is used; the rest are
+# A dollar sign and a variable name in braces, as in models below, is expanded
+# from the environment when settings.ts loads this file, so API keys live in
+# .env and never in here. Only models[0] is used; the rest are
 # documentation, there is no automatic fallback.
 user:
   nick: beak
   name: Metal Beak
   channel: '#test'
+  quitMessage: "Alright, lads, I've got to head off before I start thinking this is a social visit. Take care!"
   # botMode: true sets user mode +B after connecting, so WHOIS shows the
   # nick is a bot. Libera asks bots to set it.
 server:

@@ -21,6 +21,9 @@ export type PrivateMessage = {
 export type ClientEvents = {
   'public-message': PublicMessage;
   'private-message': PrivateMessage;
+  // Something that a reconnect will not fix, such as a rejected login. The
+  // bot should shut down.
+  fatal: { reason: string };
 };
 
 export abstract class BaseClient {

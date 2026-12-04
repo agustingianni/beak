@@ -75,7 +75,6 @@ async function main() {
   if (plugins.read) bot.addPlugin(new ReadPlugin(bot, reply));
   info(`Plugins: ${Object.keys(plugins).join(', ') || 'none'}`);
 
-  await bot.start();
 
   // Signal handling for graceful shutdown
   const shutdown = async (reason: string, code = 0) => {
@@ -114,6 +113,15 @@ async function main() {
     error(`${new PrettyError().render(reason)}`);
     await shutdown('uncaughtException', 1);
   });
+
+  // After the shutdown handler exists, because a fatal client event such as
+  // a rejected SASL login can arrive while start() is still running.
+  client.on('fatal', ({ reason }) => {
+    error(reason);
+    void shutdown(reason, 1);
+  });
+
+  await bot.start();
 }
 
 try {
