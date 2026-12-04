@@ -64,7 +64,8 @@ async function main() {
 
   // settings.yaml lists the plugins this bot runs, and a plugin that is not
   // listed is off. The order here is fixed, whatever the order in the file,
-  // because it is the order of the chain: the commands come before the oracle.
+  // because it is the order of the chain. Every plugin passes each message on,
+  // so "!read <url> beak" gets an answer from both the oracle and read.
   const plugins = Settings.plugins;
   if (plugins.personality) bot.addPlugin(new PersonalityPlugin(bot));
   if (plugins.model) bot.addPlugin(new ModelPlugin(bot));
@@ -74,7 +75,6 @@ async function main() {
   if (plugins.shitpost) bot.addPlugin(new ShitpostPlugin(bot, transcript, reply));
   if (plugins.read) bot.addPlugin(new ReadPlugin(bot, reply));
   info(`Plugins: ${Object.keys(plugins).join(', ') || 'none'}`);
-
 
   // Signal handling for graceful shutdown
   const shutdown = async (reason: string, code = 0) => {

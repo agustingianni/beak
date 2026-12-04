@@ -3,26 +3,32 @@ import path from 'path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-// A plugin with no options is switched on with an empty map, "read: {}".
 // strict() everywhere below so a misspelt key fails at startup instead of
 // being dropped, which for a plugin would mean silently switching it off.
-const NoOptions = z.object({}).strict();
+//
+// A plugin is switched on by its key. A bare key, "read:" with nothing after
+// it, is null in YAML, and means the same as "read: {}".
+const pluginOptions = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((value) => value ?? {}, schema).optional();
+
+const NoOptions = pluginOptions(z.object({}).strict());
 
 const PluginsSchema = z
   .object({
-    personality: NoOptions.optional(),
-    model: NoOptions.optional(),
-    oracle: z
-      .object({
-        // Added to the oracle prompt after the general rules and before the
-        // output format rule. This is where a bot's style of reply lives, so
-        // one bot can be tuned for jokes and another for plain answers.
-        instructions: z.array(z.string()).default([])
-      })
-      .strict()
-      .optional(),
-    shitpost: NoOptions.optional(),
-    read: NoOptions.optional()
+    personality: NoOptions,
+    model: NoOptions,
+    oracle: pluginOptions(
+      z
+        .object({
+          // Added to the oracle prompt after the general rules and before the
+          // output format rule. This is where a bot's style of reply lives, so
+          // one bot can be tuned for jokes and another for plain answers.
+          instructions: z.array(z.string()).default([])
+        })
+        .strict()
+    ),
+    shitpost: NoOptions,
+    read: NoOptions
   })
   .strict();
 
