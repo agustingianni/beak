@@ -14,8 +14,7 @@ export class OraclePlugin extends BasePlugin {
     bot: BaseBot,
     private transcript: Transcript,
     private reply: Reply,
-    // From settings.yaml. They go after the general rules below and before
-    // the output format rule, so each bot sets its own style of reply.
+    // plugins.oracle.instructions in settings.yaml.
     private instructions: string[]
   ) {
     super(bot);

@@ -17,24 +17,11 @@ import {
   unlinkUserFromChannel
 } from '../database/index.js';
 import { Debug, Trace, debug, error } from '../logging/index.js';
+import type { BotSettings as Settings } from '../settings.js';
 import { BaseClient } from './index.js';
 
-export interface IRCClientSettings {
-  server: {
-    host: string;
-    port: number;
-    secure: boolean;
-    password?: string | undefined;
-    sasl?: { account: string; password: string } | undefined;
-  };
-  user: {
-    nick: string;
-    name: string;
-    channel: string;
-    botMode: boolean;
-    quitMessage: string;
-  };
-}
+// Type only, so importing this file does not load settings.yaml.
+export type IRCClientSettings = Pick<Settings, 'server' | 'user'>;
 
 export class IRCClient extends BaseClient {
   service = 'irc';
@@ -49,11 +36,7 @@ export class IRCClient extends BaseClient {
   private lastTraffic = Date.now();
   private watchdog: NodeJS.Timeout | undefined;
 
-  // With sasl set, how long one connection may take to register. The library
-  // has no handler for CAP NAK, so when a server refuses SASL it never sends
-  // CAP END and never reports an error: registration just hangs.
-  private readonly SASL_REGISTRATION_LIMIT_MS = 60 * 1000;
-  private saslTimer: NodeJS.Timeout | undefined;
+  // Set by a 900 login on the current connection, cleared once it registers.
   private saslLoggedIn = false;
 
   constructor(private settings: IRCClientSettings) {
@@ -71,14 +54,9 @@ export class IRCClient extends BaseClient {
       secure: settings.server.secure,
       stripColors: true,
       autoConnect: false,
-      // The library sends this with AUTHENTICATE when sasl is on, and with PASS
-      // when it is off. server.password used to be stored in the database
-      // without being sent at all. It is still stored there, see start().
-      ...(sasl
-        ? { sasl: true, saslType: 'PLAIN' as const, password: sasl.password }
-        : settings.server.password
-          ? { password: settings.server.password }
-          : {})
+      // Sent with AUTHENTICATE PLAIN when sasl is on, otherwise with PASS.
+      sasl: sasl !== undefined,
+      password: sasl?.password ?? settings.server.password ?? null
     });
   }
 
@@ -269,14 +247,15 @@ export class IRCClient extends BaseClient {
   }
 
   async handleRegistered() {
-    clearTimeout(this.saslTimer);
     if (this.settings.server.sasl && !this.saslLoggedIn) {
-      // Registered, but not logged in, so the login never happened at all.
+      // For example a server without CAP, which registers us anyway.
       this.emit('fatal', {
         reason: `Registered without the SASL login as ${this.settings.server.sasl.account}`
       });
       return;
     }
+    // A reconnect has to log in again.
+    this.saslLoggedIn = false;
 
     if (this.settings.user.botMode) {
       // client.nick, not the configured one: the server may have given us
@@ -422,42 +401,34 @@ export class IRCClient extends BaseClient {
     await findOrCreateUser('NickServ');
 
     this.client.addListener('registered', this.handleRegistered.bind(this));
-    // The library goes on without a login when SASL fails, and on Libera the
-    // bot would then join and talk as an unidentified nick. A wrong password
-    // or account name is a settings problem that a retry will not fix, so
-    // stop. This fires before registration, so the bot never reaches the
-    // channel. 906 (aborted) and 907 (already logged in) do not mean the
-    // login is wrong, so they are only logged. After 906, if no login
-    // follows, handleRegistered stops the bot.
-    this.client.addListener('sasl_error', (reason: string, ...args: string[]) => {
-      const text = `SASL login as ${this.settings.server.sasl?.account}: ${reason} ${args.join(' ')}`;
-      if (reason === 'err_saslfail' || reason === 'err_sasltoolong') {
-        this.emit('fatal', { reason: text });
-        return;
-      }
-      if (reason === 'err_saslalready') {
-        this.saslLoggedIn = true;
-      }
-      error(text);
-    });
-    if (this.settings.server.sasl) {
-      const account = this.settings.server.sasl.account;
+    const { sasl } = this.settings.server;
+    if (sasl) {
+      // Without these the library goes on unidentified when the login fails,
+      // and on Libera the bot would join and talk as a stranger. A failed
+      // login is a settings problem a retry will not fix, so stop before
+      // joining.
       this.client.addListener('sasl_loggedin', () => {
         this.saslLoggedIn = true;
       });
-      // Every connection, the first and each reconnect, has to log in again.
-      this.client.addListener('connect', () => {
-        this.saslLoggedIn = false;
-        clearTimeout(this.saslTimer);
-        this.saslTimer = setTimeout(
-          () =>
-            this.emit('fatal', {
-              reason:
-                `No registration within ${this.SASL_REGISTRATION_LIMIT_MS / 1000}s while logging ` +
-                `in as ${account}. The server may not support SASL.`
-            }),
-          this.SASL_REGISTRATION_LIMIT_MS
-        );
+      this.client.addListener('sasl_error', (reason: string, ...args: string[]) => {
+        const text = `SASL login as ${sasl.account}: ${reason} ${args.join(' ')}`;
+        if (reason === 'err_saslfail' || reason === 'err_sasltoolong') {
+          this.emit('fatal', { reason: text });
+          return;
+        }
+        // 906 aborted, 907 already logged in: only logged. handleRegistered
+        // stops the bot if no login follows.
+        if (reason === 'err_saslalready') this.saslLoggedIn = true;
+        error(text);
+      });
+      // The library ignores CAP NAK, so a server that refuses sasl would leave
+      // registration waiting forever.
+      this.client.addListener('raw', (message: matrixOrgIrc.Message) => {
+        if (message.command === 'CAP' && message.args[1] === 'NAK') {
+          this.emit('fatal', {
+            reason: `Server refused SASL: CAP NAK ${message.args.slice(2).join(' ')}`
+          });
+        }
       });
     }
     this.client.addListener('notice', this.handleNotice.bind(this));
@@ -513,7 +484,6 @@ export class IRCClient extends BaseClient {
   }
 
   async stop() {
-    clearTimeout(this.saslTimer);
     if (this.watchdog) {
       clearInterval(this.watchdog);
       this.watchdog = undefined;

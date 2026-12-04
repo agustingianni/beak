@@ -2,10 +2,9 @@
 # deployment: the server runs #cruisy-bathroom while a local checkout usually
 # runs somewhere harmless.
 #
-# A dollar sign and a variable name in braces, as in models below, is expanded
-# from the environment when settings.ts loads this file, so API keys live in
-# .env and never in here. Only models[0] is used; the rest are
-# documentation, there is no automatic fallback.
+# ${VAR} in a value is expanded from the environment when settings.ts loads
+# this file, so API keys live in .env and never in here. Only models[0] is
+# used; the rest are documentation, there is no automatic fallback.
 user:
   nick: beak
   name: Metal Beak
@@ -18,13 +17,9 @@ server:
   port: 6697
   secure: true
   # SASL PLAIN login to a services account, for networks such as Libera:
-  #
   # sasl:
   #   account: beak
-  #   password: <a reference to a .env variable, written like the API keys below>
-  #
-  # It is not written out here because a reference is expanded even inside a
-  # comment, and would stop the bot when that variable is not set.
+  #   password: ${BEAK_SASL_PASSWORD}
 # One line per trait. The nickname and channel lines are added automatically
 # from the user block above, so do not repeat them here. Omit this key and the
 # bot falls back to a bland built in default.
@@ -32,8 +27,8 @@ server:
 # This file is bind mounted into the container, so editing it and running
 # "docker compose restart beak-bot" applies the change. No rebuild.
 #
-# Careful: ${...} anywhere in this file is expanded from the environment, so
-# avoid that syntax inside personality text.
+# Careful: ${...} in any value is expanded from the environment, personality
+# text included, so avoid that syntax there.
 #
 # There is deliberately no length rule here. This list used to end with "never
 # more than two sentences, usually one", and on hermes-4-70b that one line was

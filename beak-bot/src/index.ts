@@ -116,10 +116,7 @@ async function main() {
 
   // After the shutdown handler exists, because a fatal client event such as
   // a rejected SASL login can arrive while start() is still running.
-  client.on('fatal', ({ reason }) => {
-    error(reason);
-    void shutdown(reason, 1);
-  });
+  client.on('fatal', ({ reason }) => void shutdown(reason, 1));
 
   await bot.start();
 }
