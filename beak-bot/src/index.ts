@@ -62,11 +62,18 @@ async function main() {
   // applied once rather than remembered three times.
   const reply = new Reply(agent, bot);
 
-  bot.addPlugin(new PersonalityPlugin(bot));
-  bot.addPlugin(new ModelPlugin(bot));
-  bot.addPlugin(new OraclePlugin(bot, transcript, reply));
-  bot.addPlugin(new ShitpostPlugin(bot, transcript, reply));
-  bot.addPlugin(new ReadPlugin(bot, reply));
+  // settings.yaml lists the plugins this bot runs, and a plugin that is not
+  // listed is off. The order here is fixed, whatever the order in the file,
+  // because it is the order of the chain: the commands come before the oracle.
+  const plugins = Settings.plugins;
+  if (plugins.personality) bot.addPlugin(new PersonalityPlugin(bot));
+  if (plugins.model) bot.addPlugin(new ModelPlugin(bot));
+  if (plugins.oracle) {
+    bot.addPlugin(new OraclePlugin(bot, transcript, reply, plugins.oracle.instructions));
+  }
+  if (plugins.shitpost) bot.addPlugin(new ShitpostPlugin(bot, transcript, reply));
+  if (plugins.read) bot.addPlugin(new ReadPlugin(bot, reply));
+  info(`Plugins: ${Object.keys(plugins).join(', ') || 'none'}`);
 
   await bot.start();
 

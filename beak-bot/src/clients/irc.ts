@@ -25,11 +25,13 @@ export interface IRCClientSettings {
     port: number;
     secure: boolean;
     password?: string | undefined;
+    sasl?: { account: string; password: string } | undefined;
   };
   user: {
     nick: string;
     name: string;
     channel: string;
+    botMode: boolean;
   };
 }
 
@@ -49,15 +51,26 @@ export class IRCClient extends BaseClient {
   constructor(private settings: IRCClientSettings) {
     super();
 
+    const { sasl } = settings.server;
     this.client = new matrixOrgIrc.Client(settings.server.host, settings.user.nick, {
-      userName: settings.user.nick,
+      // With SASL the library logs in as userName, so it has to be the
+      // account name, which need not be the nick.
+      userName: sasl?.account ?? settings.user.nick,
       realName: settings.user.name,
       port: settings.server.port,
       debug: false,
       channels: [settings.user.channel],
       secure: settings.server.secure,
       stripColors: true,
-      autoConnect: false
+      autoConnect: false,
+      // The library sends this with AUTHENTICATE when sasl is on, and with PASS
+      // when it is off. server.password used to be stored in the database and
+      // never sent at all.
+      ...(sasl
+        ? { sasl: true, saslType: 'PLAIN' as const, password: sasl.password }
+        : settings.server.password
+          ? { password: settings.server.password }
+          : {})
     });
   }
 
@@ -248,6 +261,12 @@ export class IRCClient extends BaseClient {
   }
 
   async handleRegistered() {
+    if (this.settings.user.botMode) {
+      // client.nick, not the configured one: the server may have given us
+      // another nick if ours was taken.
+      this.client.send('MODE', this.client.nick, '+B');
+    }
+
     await Database.getRepository(ServerEvent).save({
       event: { event: 'registered' },
       server: this.server
@@ -386,6 +405,11 @@ export class IRCClient extends BaseClient {
     await findOrCreateUser('NickServ');
 
     this.client.addListener('registered', this.handleRegistered.bind(this));
+    // The library goes on without a login when SASL fails, so say it loudly:
+    // on Libera the bot would then run as an unidentified nick.
+    this.client.addListener('sasl_error', (reason: string, ...args: string[]) =>
+      error(`SASL login as ${this.settings.server.sasl?.account} failed: ${reason} ${args.join(' ')}`)
+    );
     this.client.addListener('notice', this.handleNotice.bind(this));
     this.client.addListener('nick', this.handleNickChange.bind(this));
     this.client.addListener('motd', this.handleMotd.bind(this));
