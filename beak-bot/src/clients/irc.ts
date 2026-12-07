@@ -142,12 +142,16 @@ export class IRCClient extends BaseClient {
   // At the end of the MOTD (376) or its absence (422), the server has sent all
   // of 005, so this is the first point where a missing BOT= means the server
   // has no bot mode.
+  //
+  // It has to run before the library's own "motd" listener, which joins the
+  // channels: Libera refuses a change to +B while the client is in a channel,
+  // so the MODE must go out before the JOIN. See the prependListener call.
   handleBotMode() {
     if (!this.settings.user.botMode || this.botModeDone) return;
     this.botModeDone = true;
     if (this.botModeLetter === undefined) {
-      // Not an error: solanum, which Libera runs, has no bot mode. A guessed
-      // letter could mean something else on such a server.
+      // Not an error, some servers have no bot mode. A guessed letter could
+      // mean something else on such a server.
       info('The server has no BOT= in ISUPPORT, so there is no bot mode to set');
       return;
     }
@@ -475,7 +479,10 @@ export class IRCClient extends BaseClient {
     this.client.addListener('nick', this.handleNickChange.bind(this));
     this.client.addListener('motd', this.handleMotd.bind(this));
     this.client.addListener('raw', this.handleISupport.bind(this));
-    this.client.addListener('motd', this.handleBotMode.bind(this));
+    // Prepended, so it runs before the join that the library sends from its
+    // own "motd" listener. send() queues in call order, so MODE goes out
+    // before JOIN. See handleBotMode.
+    this.client.prependListener('motd', this.handleBotMode.bind(this));
     this.client.addListener('mode_is', this.handleChannelMode.bind(this));
     this.client.addListener('connect', this.handleConnected.bind(this));
     this.client.addListener('names', this.handleNames.bind(this));
