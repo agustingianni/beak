@@ -21,7 +21,9 @@ export class ModelFactory {
     return [parameters.slice(0, index), parameters.slice(index + 1)];
   }
 
-  static create(uri: string): LLMModel {
+  // maxTokens is settings.yaml's maxTokens; undefined keeps each model's
+  // own default.
+  static create(uri: string, maxTokens?: number): LLMModel {
     const [protocol, parameters] = uri.split('://');
     if (!protocol || !parameters) {
       throw new Error('Invalid model URI');
@@ -33,7 +35,7 @@ export class ModelFactory {
       if (!apiKey || !modelName) {
         throw new Error(`Invalid ${protocol} URI: missing API key or model name`);
       }
-      return new OpenAICompatibleModel(baseUrl, apiKey, modelName);
+      return new OpenAICompatibleModel(baseUrl, apiKey, modelName, undefined, maxTokens);
     }
 
     switch (protocol) {
@@ -43,7 +45,7 @@ export class ModelFactory {
           throw new Error('Invalid ollama URI: missing base URL or model name');
         }
 
-        return new OllamaModel(`http://${baseUrl}`, modelName);
+        return new OllamaModel(`http://${baseUrl}`, modelName, undefined, maxTokens);
       }
 
       case 'groq': {
@@ -51,7 +53,7 @@ export class ModelFactory {
         if (!apiKey || !modelName) {
           throw new Error('Invalid groq URI: missing API key or model name');
         }
-        return new GroqModel(apiKey, modelName);
+        return new GroqModel(apiKey, modelName, undefined, maxTokens);
       }
 
       default:

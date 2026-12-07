@@ -84,6 +84,12 @@ const SettingsSchema = z
     // entirely and index.ts falls back to a built in default.
     personality: z.array(z.string()).optional(),
     models: z.array(z.string()),
+    // The most tokens the model may produce for one reply. Left out, each
+    // model keeps its own default: 300 on OpenRouter, none on Groq and Ollama.
+    // A reasoning model such as gpt-oss spends part of the limit thinking, so
+    // at 300 it cut links off in the middle ("https://agustingianni"). honkbot
+    // runs at 1000.
+    maxTokens: z.number().int().positive().optional(),
     // Required: a settings.yaml written before this key existed must fail
     // loudly, not start a bot with every plugin switched off.
     plugins: PluginsSchema

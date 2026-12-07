@@ -51,7 +51,7 @@ async function main() {
     ...(Settings.personality ?? ['User goose is your creator and best friend.'])
   ]);
 
-  const agent = new LLMAgent(ModelFactory.create(Settings.models[0]!));
+  const agent = new LLMAgent(ModelFactory.create(Settings.models[0]!, Settings.maxTokens));
 
   // The only place that picks a transcript adapter. Plugins accept one, so a
   // test can hand them a MemoryTranscript instead and never touch the database.
