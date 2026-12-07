@@ -5,11 +5,13 @@ import { LLMModel } from './index.js';
 export class OllamaModel implements LLMModel {
   private model: ChatOllama;
 
-  constructor(baseUrl: string, model: string, temperature = 0.7) {
+  constructor(baseUrl: string, model: string, temperature = 0.7, maxTokens?: number) {
     this.model = new ChatOllama({
       baseUrl,
       model,
-      temperature
+      temperature,
+      // Ollama's name for the reply limit.
+      ...(maxTokens === undefined ? {} : { numPredict: maxTokens })
     });
   }
 

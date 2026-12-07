@@ -5,11 +5,12 @@ import { LLMModel } from './index.js';
 export class GroqModel implements LLMModel {
   private model: ChatGroq;
 
-  constructor(apiKey: string, model: string, temperature = 0.8) {
+  constructor(apiKey: string, model: string, temperature = 0.8, maxTokens?: number) {
     this.model = new ChatGroq({
       apiKey,
       model,
-      temperature
+      temperature,
+      ...(maxTokens === undefined ? {} : { maxTokens })
     });
   }
 

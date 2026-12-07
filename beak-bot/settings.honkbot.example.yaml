@@ -34,6 +34,10 @@ personality:
 # 300 token reply limit.
 models:
   - openrouter://${OPENROUTER_API_KEY}/openai/gpt-oss-120b
+# gpt-oss thinks before it answers, and the thinking counts against the
+# reply limit. At the default 300, 3 of 30 answers on 2026-12-07 ended in the
+# middle of a link; at 1000, 1 of 120.
+maxTokens: 1000
 plugins:
   model:
   oracle:

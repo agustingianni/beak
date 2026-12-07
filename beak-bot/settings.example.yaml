@@ -69,6 +69,11 @@ models:
   - openrouter://${OPENROUTER_API_KEY}/nousresearch/hermes-4-70b
   - groq://${GROQ_API_KEY}/llama-3.3-70b-versatile
 
+# The most tokens the model may write for one reply. Left out, OpenRouter
+# models get 300, and Groq and Ollama have no limit. A reasoning model needs
+# more, because its thinking counts: see settings.honkbot.example.yaml.
+# maxTokens: 1000
+
 # The plugins this bot runs. A plugin that is not listed is off, and a key
 # that is not a known plugin or option stops the bot at startup. The order in
 # this file does not matter, and "read:" with nothing after it means "read: {}".
