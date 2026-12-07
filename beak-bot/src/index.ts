@@ -13,6 +13,7 @@ import { LLMAgent, Personality } from './models/index.js';
 import { ModelPlugin } from './plugins/model.js';
 import { OraclePlugin } from './plugins/oracle.js';
 import { loadKnowledge } from './knowledge/index.js';
+import { LinkCheck } from './knowledge/links.js';
 import { PersonalityPlugin } from './plugins/personality.js';
 import { ShitpostPlugin } from './plugins/shitpost.js';
 import { Settings, redactSecrets } from './settings.js';
@@ -73,7 +74,10 @@ async function main() {
   if (plugins.oracle) {
     const { instructions, knowledge } = plugins.oracle;
     const docs = knowledge ? loadKnowledge(knowledge).text : undefined;
-    bot.addPlugin(new OraclePlugin(bot, transcript, reply, instructions, docs));
+    // A bot with docs sends only the links in them or in its instructions.
+    const links = docs === undefined ? undefined : new LinkCheck([docs, ...instructions]);
+    if (links) info(`Link check: ${links.size} known links`);
+    bot.addPlugin(new OraclePlugin(bot, transcript, reply, instructions, docs, links));
   }
   if (plugins.shitpost) bot.addPlugin(new ShitpostPlugin(bot, transcript, reply));
   if (plugins.read) bot.addPlugin(new ReadPlugin(bot, reply));

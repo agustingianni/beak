@@ -1,4 +1,5 @@
 import chalk from 'chalk';
+import type { LinkCheck } from '../knowledge/links.js';
 import { BeakMessage } from '../bots/beak.js';
 import { BaseBot } from '../bots/index.js';
 import { debug, error } from '../logging/index.js';
@@ -17,7 +18,9 @@ export class OraclePlugin extends BasePlugin {
     // plugins.oracle.instructions in settings.yaml.
     private instructions: string[],
     // The text of plugins.oracle.knowledge, if any.
-    private docs?: string
+    private docs?: string,
+    // With docs: the links the reply may contain. See knowledge/links.ts.
+    private links?: LinkCheck
   ) {
     super(bot);
   }
@@ -94,7 +97,13 @@ export class OraclePlugin extends BasePlugin {
           'about formatting, not about length.'
       ];
 
-      await this.reply.publish('public', this.bot.channel, prompt, this.bot.personality.system());
+      await this.reply.publish(
+        'public',
+        this.bot.channel,
+        prompt,
+        this.bot.personality.system(),
+        this.links && ((content) => this.links!.fix(content))
+      );
     } catch (err) {
       error('Error during interaction:', err);
     }
