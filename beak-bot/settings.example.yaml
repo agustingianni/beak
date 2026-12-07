@@ -114,5 +114,10 @@ plugins:
     # knowledge:
     #   path: /docs
     #   url: https://example.com/docs/
+    # How often the oracle may answer. Each key is off when left out, and a
+    # mention over a limit gets no answer:
+    # limit:
+    #   perUser: 10    # seconds one nick waits between answers
+    #   perMinute: 5   # answers per minute for the whole channel
   shitpost: {}
   read: {}

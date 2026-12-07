@@ -48,3 +48,8 @@ plugins:
     knowledge:
       path: /docs
       url: https://agustingianni.github.io/honk/docs/
+    # Each answer sends the whole docs, about 30k tokens. A mention over a
+    # limit gets no answer, and the log says why.
+    limit:
+      perUser: 10
+      perMinute: 5

@@ -2,11 +2,12 @@ import chalk from 'chalk';
 import type { LinkCheck } from '../knowledge/links.js';
 import { BeakMessage } from '../bots/beak.js';
 import { BaseBot } from '../bots/index.js';
-import { debug, error } from '../logging/index.js';
+import { debug, error, info } from '../logging/index.js';
 import { Reply } from '../reply/index.js';
 import { Transcript } from '../transcript/index.js';
 import { stripOpeningLaugh } from '../utilities/messages.js';
 import { BasePlugin, PluginContext } from './index.js';
+import { RateLimit } from './rate-limit.js';
 
 export class OraclePlugin extends BasePlugin {
   private readonly CONTEXT_SIZE = 16;
@@ -20,7 +21,9 @@ export class OraclePlugin extends BasePlugin {
     // The text of plugins.oracle.knowledge, if any.
     private docs?: string,
     // With docs: the links the reply may contain. See knowledge/links.ts.
-    private links?: LinkCheck
+    private links?: LinkCheck,
+    // plugins.oracle.limit; no limit when left out.
+    private limit = new RateLimit({})
   ) {
     super(bot);
   }
@@ -29,7 +32,13 @@ export class OraclePlugin extends BasePlugin {
     const { message } = context;
 
     if (this.shouldEngage(message)) {
-      await this.interact(message);
+      // Checked before the model call, which is what costs.
+      const refused = this.limit.take(message.sender);
+      if (refused) {
+        info(`Not answering ${message.sender}: ${refused}`);
+      } else {
+        await this.interact(message);
+      }
     }
 
     return next();
