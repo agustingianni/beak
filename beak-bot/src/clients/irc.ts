@@ -16,7 +16,7 @@ import {
   linkUserToChannel,
   unlinkUserFromChannel
 } from '../database/index.js';
-import { Debug, Trace, debug, error } from '../logging/index.js';
+import { Debug, Trace, debug, error, info } from '../logging/index.js';
 import type { BotSettings as Settings } from '../settings.js';
 import { BaseClient } from './index.js';
 
@@ -38,6 +38,14 @@ export class IRCClient extends BaseClient {
 
   // Set by a 900 login on the current connection, cleared once it registers.
   private saslLoggedIn = false;
+
+  // The user mode that marks a bot, from BOT= in ISUPPORT (IRCv3 bot mode),
+  // such as "B". Undefined when the server has no bot mode. Read again on
+  // every connection, because a reconnect can land on another server.
+  private botModeLetter: string | undefined;
+  // Whether this connection already decided about the bot mode, so a later
+  // "/MOTD" does not send it again.
+  private botModeDone = false;
 
   constructor(private settings: IRCClientSettings) {
     super();
@@ -114,6 +122,39 @@ export class IRCClient extends BaseClient {
     // loading the whole relation, filtering it and saving it back.
     await unlinkUserFromChannel(user.id, channel.id);
     debug(`Removed user ${userName} from channel ${channelName}`);
+  }
+
+  // IRCv3 bot mode (https://ircv3.net/specs/extensions/bot-mode): the server
+  // names the user mode in ISUPPORT, as BOT=B, and with it set the server
+  // marks the bot in WHOIS (335) and tags its messages with "bot". The
+  // library keeps unknown ISUPPORT values without their names, so read the
+  // token from the raw 005 lines.
+  handleISupport(message: matrixOrgIrc.Message) {
+    if (message.command !== 'rpl_isupport') return;
+    // args[0] is our nick and the last one is ":are supported by this server".
+    for (const token of message.args.slice(1, -1)) {
+      const match = token.match(/^BOT=(\S)$/);
+      if (match) this.botModeLetter = match[1];
+      if (token === '-BOT') this.botModeLetter = undefined;
+    }
+  }
+
+  // At the end of the MOTD (376) or its absence (422), the server has sent all
+  // of 005, so this is the first point where a missing BOT= means the server
+  // has no bot mode.
+  handleBotMode() {
+    if (!this.settings.user.botMode || this.botModeDone) return;
+    this.botModeDone = true;
+    if (this.botModeLetter === undefined) {
+      // Not an error: solanum, which Libera runs, has no bot mode. A guessed
+      // letter could mean something else on such a server.
+      info('The server has no BOT= in ISUPPORT, so there is no bot mode to set');
+      return;
+    }
+    // client.nick, not the configured one: the server may have given us
+    // another nick if ours was taken.
+    this.client.send('MODE', this.client.nick, `+${this.botModeLetter}`);
+    info(`Set the bot mode +${this.botModeLetter}`);
   }
 
   async handleMotd(motd: string) {
@@ -257,11 +298,10 @@ export class IRCClient extends BaseClient {
     // A reconnect has to log in again.
     this.saslLoggedIn = false;
 
-    if (this.settings.user.botMode) {
-      // client.nick, not the configured one: the server may have given us
-      // another nick if ours was taken.
-      this.client.send('MODE', this.client.nick, '+B');
-    }
+    // 001 comes before the 005 lines, so the bot mode waits for the end of
+    // the MOTD. See handleBotMode.
+    this.botModeLetter = undefined;
+    this.botModeDone = false;
 
     await Database.getRepository(ServerEvent).save({
       event: { event: 'registered' },
@@ -434,6 +474,8 @@ export class IRCClient extends BaseClient {
     this.client.addListener('notice', this.handleNotice.bind(this));
     this.client.addListener('nick', this.handleNickChange.bind(this));
     this.client.addListener('motd', this.handleMotd.bind(this));
+    this.client.addListener('raw', this.handleISupport.bind(this));
+    this.client.addListener('motd', this.handleBotMode.bind(this));
     this.client.addListener('mode_is', this.handleChannelMode.bind(this));
     this.client.addListener('connect', this.handleConnected.bind(this));
     this.client.addListener('names', this.handleNames.bind(this));
