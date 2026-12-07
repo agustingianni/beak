@@ -13,7 +13,8 @@ user:
   # botMode: true sets the IRCv3 bot mode after connecting: the user mode
   # that the server names with BOT= in ISUPPORT, usually B. Then WHOIS and a
   # "bot" tag on each message show that the nick is a bot. A server without
-  # BOT=, such as Libera's solanum, has no bot mode, and this does nothing.
+  # BOT= has no bot mode, and then this does nothing. Libera asks bots to set
+  # it, and beak sets it before joining, which Libera requires.
 server:
   host: 0x4f.network
   port: 6697

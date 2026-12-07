@@ -53,8 +53,9 @@ const SettingsSchema = z
         channel: z.string(),
         // Sets the IRCv3 bot mode, the user mode that BOT= in ISUPPORT names,
         // so WHOIS and a "bot" tag on each message mark the nick as a bot.
-        // A server without BOT=, such as Libera's solanum, has no bot mode,
-        // and then this does nothing.
+        // A server without BOT= has no bot mode, and then this does nothing.
+        // Libera has one, B, and accepts it only before the bot joins a
+        // channel, which is when beak sets it.
         botMode: z.boolean().default(false),
         // Sent with QUIT when the bot shuts down.
         quitMessage: z.string().default('Goodbye')
