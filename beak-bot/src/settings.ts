@@ -35,6 +35,17 @@ const PluginsSchema = z
               url: z.string().url().optional()
             })
             .strict()
+            .optional(),
+          // How often it may answer. Each key is off when left out. See
+          // plugins/rate-limit.ts.
+          limit: z
+            .object({
+              // Seconds one nick waits between answers.
+              perUser: z.number().positive().optional(),
+              // Answers per minute for the whole channel.
+              perMinute: z.number().int().positive().optional()
+            })
+            .strict()
             .optional()
         })
         .strict()

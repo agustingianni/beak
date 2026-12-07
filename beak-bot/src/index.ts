@@ -12,6 +12,7 @@ import { ModelFactory } from './models/factory.js';
 import { LLMAgent, Personality } from './models/index.js';
 import { ModelPlugin } from './plugins/model.js';
 import { OraclePlugin } from './plugins/oracle.js';
+import { RateLimit } from './plugins/rate-limit.js';
 import { loadKnowledge } from './knowledge/index.js';
 import { LinkCheck } from './knowledge/links.js';
 import { PersonalityPlugin } from './plugins/personality.js';
@@ -72,12 +73,14 @@ async function main() {
   if (plugins.personality) bot.addPlugin(new PersonalityPlugin(bot));
   if (plugins.model) bot.addPlugin(new ModelPlugin(bot));
   if (plugins.oracle) {
-    const { instructions, knowledge } = plugins.oracle;
+    const { instructions, knowledge, limit } = plugins.oracle;
     const docs = knowledge ? loadKnowledge(knowledge).text : undefined;
     // A bot with docs sends only the links in them or in its instructions.
     const links = docs === undefined ? undefined : new LinkCheck([docs, ...instructions]);
     if (links) info(`Link check: ${links.size} known links`);
-    bot.addPlugin(new OraclePlugin(bot, transcript, reply, instructions, docs, links));
+    bot.addPlugin(
+      new OraclePlugin(bot, transcript, reply, instructions, docs, links, new RateLimit(limit ?? {}))
+    );
   }
   if (plugins.shitpost) bot.addPlugin(new ShitpostPlugin(bot, transcript, reply));
   if (plugins.read) bot.addPlugin(new ReadPlugin(bot, reply));
