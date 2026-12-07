@@ -32,7 +32,10 @@ export class Reply {
     type: 'public' | 'private',
     recipient: string,
     prompt: string[],
-    system: string
+    system: string,
+    // Runs on the cleaned text before it is sent, such as the link check of
+    // a bot with knowledge.
+    check?: (content: string) => string
   ): Promise<string> {
     const start = Date.now();
     const response = await this.agent.query(prompt, system);
@@ -42,7 +45,8 @@ export class Reply {
     // instruction, so it is worth spotting in the log at a glance.
     debug(response.includes('\n') ? chalk.redBright(response) : chalk.greenBright(response));
 
-    const content = OutputMessage.cleanup(response, this.sink.nick);
+    const cleaned = OutputMessage.cleanup(response, this.sink.nick);
+    const content = check ? check(cleaned) : cleaned;
     await this.sink.send(type, recipient, content);
 
     return content;
